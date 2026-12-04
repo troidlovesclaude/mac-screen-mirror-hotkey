@@ -1,7 +1,8 @@
 -- Toggles screen mirroring to a device in Control Centre's Screen Mirroring panel
 -- (an iPad, Apple TV, AirPlay-compatible TV or another Mac).
 -- Which device: the one named in device-id.txt next to this script or app, or, when that file
--- does not exist, the only device listed. macOS does not expose device names to accessibility,
+-- does not exist, the only device listed. When it cannot tell, it offers to save the device that is
+-- connected now as the setting. macOS does not expose device names to accessibility,
 -- only identifiers such as "Sidecar:<UUID>", so the setting matches against those identifiers.
 -- Clicking the device row connects when idle and disconnects when already mirroring.
 -- Every step is located by its accessibility identifier, so icon positions do not matter.
@@ -11,6 +12,7 @@ property stepTimeout : 5 -- seconds allowed for each panel change to appear
 property settingFileName : "device-id.txt"
 property foundFileName : "devices-found.txt"
 property devicePrefix : "screen-mirroring-device-"
+property rememberButton : "Always Use Connected Device"
 
 on fail(msg)
 	-- The app runs without a Dock icon, so bring it forward or the alert can open behind other windows.
@@ -154,22 +156,28 @@ on matchingDevices(devices, wanted)
 	return found
 end matchingDevices
 
+-- The device's ID, with "(an iPad)" added for Sidecar devices, which are always iPads.
+on deviceLabel(d)
+	if (deviceId of d) starts with "Sidecar:" then return (deviceId of d) & "  (an iPad)"
+	return deviceId of d
+end deviceLabel
+
 on describeDevices(devices)
 	set t to ""
 	repeat with d in devices
-		set t to t & (deviceId of d)
-		if (deviceId of d) starts with "Sidecar:" then set t to t & "  (an iPad)"
+		set t to t & my deviceLabel(d)
 		if isConnected of d then set t to t & "  (connected now)"
 		set t to t & linefeed
 	end repeat
 	return t
 end describeDevices
 
--- Writes the device list to devices-found.txt so the user can copy an ID into device-id.txt.
+-- Writes the device list to devices-found.txt, for choosing a device by hand.
 on saveDeviceList(devices)
 	set p to projectFolder() & "/" & foundFileName
 	set t to "Devices in the Screen Mirroring list:" & linefeed & linefeed & describeDevices(devices) & linefeed & ¬
-		"To choose one, put its ID, or any part of it that no other device shares (for example Sidecar), in " & settingFileName & " in this folder." & linefeed
+		"To choose one, connect to it by hand, press the shortcut and click " & rememberButton & ". " & ¬
+		"Or put its ID, or any part of it that no other device shares (for example Sidecar), in " & settingFileName & " in this folder." & linefeed
 	try
 		do shell script "printf '%s' " & quoted form of t & " > " & quoted form of p
 	on error errText
@@ -178,8 +186,60 @@ on saveDeviceList(devices)
 	return p
 end saveDeviceList
 
+-- Writes a device's full ID to device-id.txt.
+on saveDeviceSetting(theId)
+	set p to projectFolder() & "/" & settingFileName
+	try
+		do shell script "printf '%s\\n' " & quoted form of theId & " > " & quoted form of p
+	on error errText
+		my fail("Your choice could not be saved to " & p & ": " & errText)
+	end try
+	return p
+end saveDeviceSetting
+
+-- Shows the offer to remember the connected device. Returns true only if that button was clicked.
+on askToRemember(msg)
+	activate
+	set answer to display alert "Which device should the shortcut use?" message msg as warning buttons {"Cancel", rememberButton} default button 2 giving up after 120
+	if gave up of answer then return false
+	return (button returned of answer) is rememberButton
+end askToRemember
+
+on tellSaved(msg)
+	activate
+	display alert "Device saved" message msg giving up after 60
+end tellSaved
+
+-- Called when the shortcut cannot tell which device to use. If exactly one device is connected now,
+-- offers to save it as the setting and returns true whether or not the offer is taken, so the caller
+-- stops without toggling anything. Otherwise stops with an alert explaining how to choose.
+on chooseConnectedOrFail(devices, problem)
+	set connected to {}
+	repeat with d in devices
+		if isConnected of d then set end of connected to contents of d
+	end repeat
+	
+	if (count of connected) is 1 then
+		set d to item 1 of connected
+		if my askToRemember(problem & linefeed & linefeed & "You are connected to this device now:" & linefeed & my deviceLabel(d) & linefeed & linefeed & "Click " & rememberButton & " to make the shortcut use it from now on.") then
+			set p to my saveDeviceSetting(deviceId of d)
+			my tellSaved("From now on the shortcut uses:" & linefeed & my deviceLabel(d) & linefeed & linefeed & "Press the shortcut again to disconnect." & linefeed & linefeed & "Your choice is saved in " & p & ". Delete that file to choose again.")
+		end if
+		return true
+	end if
+	
+	set p to my saveDeviceList(devices)
+	if (count of connected) is 0 then
+		set howTo to "To choose one: connect to it by hand (Control Centre > Screen Mirroring), then press the shortcut again and click " & rememberButton & "."
+	else
+		set howTo to "More than one device is connected now. Disconnect all but the one you want, then press the shortcut again and click " & rememberButton & "."
+	end if
+	my fail(problem & linefeed & linefeed & howTo & linefeed & linefeed & "Devices listed (also saved to " & p & "):" & linefeed & describeDevices(devices))
+end chooseConnectedOrFail
+
 -- Waits for the device list to load, then returns the row to click. With no setting, the only
 -- device listed is used; with a setting, the one device whose ID contains the setting's text.
+-- Returns missing value when the user was asked to choose a device instead.
 on findDeviceRow(wanted)
 	set devices to {}
 	set lastError to "none"
@@ -202,20 +262,20 @@ on findDeviceRow(wanted)
 	
 	if wanted is "" then
 		if (count of devices) > 1 then
-			set p to my saveDeviceList(devices)
-			my fail("More than one device is listed in Screen Mirroring (" & (count of devices) & "), so the shortcut cannot tell which one to use. Put the ID of the one you want in " & settingFileName & ". The list has been saved to:" & linefeed & p & linefeed & linefeed & describeDevices(devices))
+			my chooseConnectedOrFail(devices, "More than one device is listed in Screen Mirroring (" & (count of devices) & "), so the shortcut cannot tell which one to use.")
+			return missing value
 		end if
 		return deviceRow of item 1 of devices
 	end if
 	
 	set found to my matchingDevices(devices, wanted)
 	if (count of found) is 0 then
-		set p to my saveDeviceList(devices)
-		my fail("No device in the Screen Mirroring list matches \"" & wanted & "\" from " & settingFileName & ". Check the device is switched on and nearby, or change the setting. The devices listed now have been saved to:" & linefeed & p & linefeed & linefeed & describeDevices(devices))
+		my chooseConnectedOrFail(devices, "The device chosen in " & settingFileName & " (\"" & wanted & "\") is not in the Screen Mirroring list. It may be switched off or out of range.")
+		return missing value
 	end if
 	if (count of found) > 1 then
-		set p to my saveDeviceList(devices)
-		my fail("More than one device matches \"" & wanted & "\" from " & settingFileName & ". Use more of the ID so that it matches only one. The list has been saved to:" & linefeed & p & linefeed & linefeed & describeDevices(found))
+		my chooseConnectedOrFail(devices, "More than one device matches \"" & wanted & "\" from " & settingFileName & ".")
+		return missing value
 	end if
 	return deviceRow of item 1 of found
 end findDeviceRow
@@ -232,6 +292,11 @@ waitForPanel(true, "Control Centre did not open after clicking its menu bar icon
 clickPanelElementWithId("module-ScreenMirroring", "The Screen Mirroring tile was not found in Control Centre.")
 
 set deviceRow to findDeviceRow(wantedDevice)
+if deviceRow is missing value then
+	-- The user was asked to choose a device, so nothing is toggled on this press.
+	closeControlCentre("Control Centre would not close.")
+	return
+end if
 tell application "System Events" to click deviceRow
 
 -- Straight after a device is chosen, the first icon click only returns focus to the panel and the

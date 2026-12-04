@@ -20,7 +20,7 @@ Normally that takes three clicks: Control Centre, then Screen Mirroring, then th
 - **Control Centre showing in your menu bar** (it is by default: the icon with two little switches, top right).
 - Apple's free developer tools, which give your Mac the tools to build the two small apps. Step 1 installs them.
 
-> **Got more than one device?** If only one device shows in the Screen Mirroring list, the shortcut just uses it. If several show (say an iPad *and* an Apple TV), it stops and asks you to choose one, rather than guessing. Choosing takes a minute and is explained in [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one) below.
+> **Got more than one device?** If only one device shows in the Screen Mirroring list, the shortcut just uses it. If several show (say an iPad *and* an Apple TV), it asks you to choose one rather than guessing. Choosing takes three quick steps ending in one button click, explained in [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one) below.
 
 **Tested so far with one iPad only.** Apple TVs, AirPlay TVs and Macs appear in the same list and are clicked in exactly the same way, so they should work too, but they have not been tried yet. Choosing between several real devices has not been tried yet either. If you try one, opening an issue to say whether it worked would help others.
 
@@ -77,31 +77,34 @@ Make sure no app is in full screen, then press **Shift + Command + ,**. After a 
 
 ## Optional: choosing a device (if you have more than one)
 
-If more than one device shows in Screen Mirroring, you tell the shortcut which one to use by putting that device's ID in a small file called `device-id.txt`.
+If more than one device shows in Screen Mirroring, you choose once which one the shortcut should use. It takes three steps:
 
-**Why an ID and not the device's name?** macOS does not let apps read the names in that list, only an ID for each device. An iPad's ID looks like `Sidecar:1A2B3C4D-...`.
+1. **Connect to the device you want by hand**: Control Centre > Screen Mirroring > your device.
+2. **Press Shift + Command + ,.** A message pops up saying several devices are listed, and naming the one you are connected to.
+3. **Click "Always Use Connected Device".** That's it. Your choice is saved, and nothing is connected or disconnected this time. Press the shortcut again to disconnect, and from then on it always uses that device.
 
-1. **Connect to the device you want by hand** (Control Centre > Screen Mirroring > your device). This marks it so you can spot it in the list in step 3.
-2. **Press Shift + Command + ,** as normal. Because several devices are listed and you have not chosen one yet, it stops with a message and does not connect or disconnect anything. It also saves the list of devices to a file called `devices-found.txt`.
-3. **Open that file:**
-   ```
-   open -e ~/mac-screen-mirror-hotkey/devices-found.txt
-   ```
-   Each line is one device. The one you connected to in step 1 is marked **(connected now)**, and iPads are marked **(an iPad)**.
-4. **Save your choice.** Copy that device's ID, then paste it between the quotes in this command and run it:
-   ```
-   echo 'PASTE-THE-ID-HERE' > ~/mac-screen-mirror-hotkey/device-id.txt
-   ```
-   You can use just part of the ID, as long as no other device's ID contains it. For example, `Sidecar` is enough to pick your iPad if it is the only iPad listed.
-5. **Disconnect by hand**, then press the shortcut to try it.
-
-To go back to using the only device listed, delete the setting:
+**To change your choice later,** delete the saved setting with this command, then do the three steps again with the other device:
 
 ```
 rm ~/mac-screen-mirror-hotkey/device-id.txt
 ```
 
-If your chosen device is not in the list when you press the shortcut (for example, it is switched off), the shortcut stops and says so, and saves an up-to-date `devices-found.txt`. It never falls back to a different device.
+If your chosen device is not in the list when you press the shortcut (for example, it is switched off), the shortcut stops and says so. It never falls back to a different device. If you are connected to some other device at the time, the message offers to switch to that one instead.
+
+<details>
+<summary>Choosing a device by hand instead (optional)</summary>
+
+The button saves the device's ID into a small file called `device-id.txt` in the `mac-screen-mirror-hotkey` folder. You can also write that file yourself. macOS does not let apps read device names in the Screen Mirroring list, only an ID for each device. An iPad's ID looks like `Sidecar:1A2B3C4D-...`.
+
+When the shortcut cannot tell which device to use, it also saves the list of IDs to `devices-found.txt` in the same folder, marking iPads and whichever device is connected. To save one by hand, paste its ID between the quotes:
+
+```
+echo 'PASTE-THE-ID-HERE' > ~/mac-screen-mirror-hotkey/device-id.txt
+```
+
+Part of an ID is enough, as long as no other device's ID contains it. For example, `Sidecar` picks your iPad if it is the only iPad listed.
+
+</details>
 
 ## If something goes wrong
 
@@ -110,10 +113,11 @@ If your chosen device is not in the list when you press the shortcut (for exampl
 | Nothing happens at all | Check you are not in full screen. Then check the helper is running: `launchctl list \| grep screen-mirror` should print a line. If it doesn't, run `./build-hotkey.sh` again. |
 | "The menu bar could not be read" | Mirror Screen does not have Accessibility access, or only has limited access. Redo Step 3 and choose full access. |
 | "No screen mirroring device is listed" | Wake the device and keep it close. An iPad must be on the same Apple Account with Wi-Fi and Bluetooth on; a TV or Mac must be on the same Wi-Fi network. |
-| "More than one device is listed in Screen Mirroring" | Choose which one to use: see [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one). |
-| "No device in the Screen Mirroring list matches ..." | The device in `device-id.txt` is not showing right now. Switch it on and bring it nearby, or check `devices-found.txt` and change your setting. |
-| "More than one device matches ..." | The part of the ID in `device-id.txt` fits several devices. Use more of the ID. |
-| "device-id.txt is empty", "has more than one line" or "is saved as rich text" | Make the file again with the `echo` command in [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one), or delete it. |
+| "More than one device is listed in Screen Mirroring" | Connect to the one you want by hand, press the shortcut again and click **Always Use Connected Device**. See [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one). |
+| "More than one device is connected now" | Disconnect all but the one you want, then press the shortcut again. |
+| "The device chosen in device-id.txt ... is not in the Screen Mirroring list" | Your chosen device is not showing right now. Switch it on and bring it nearby. To choose a different one, delete the setting (see [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one)). |
+| "More than one device matches ..." | The ID you typed into `device-id.txt` by hand fits several devices. Use more of the ID, or delete the file and use the button instead. |
+| "device-id.txt is empty", "has more than one line" or "is saved as rich text" | Delete the file and choose again with the button. |
 | "The Control Centre icon was not found" | Go to System Settings > Control Centre and set Control Centre to show in the menu bar. |
 | "Shift+Command+, could not be registered" | Another app already uses that shortcut. Quit or change that app's shortcut, then run `./build-hotkey.sh` again. |
 | A TV asks for a code | Connect by hand once (see the tip above), then use the shortcut. |
@@ -144,8 +148,8 @@ Then remove Mirror Screen from System Settings > Privacy & Security > Accessibil
 | `build-app.sh` | Turns the script into the Mirror Screen app |
 | `hotkey/main.swift` | The background helper that listens for the shortcut |
 | `build-hotkey.sh` | Builds the helper and sets it to start when you log in |
-| `device-id.txt` | Optional. You create it to choose a device (not included in the download) |
-| `devices-found.txt` | Created by the shortcut when it needs you to choose a device |
+| `device-id.txt` | Your chosen device, saved when you click **Always Use Connected Device** (not included in the download) |
+| `devices-found.txt` | The list of devices, saved when the shortcut needs you to choose one |
 
 ## Licence
 
