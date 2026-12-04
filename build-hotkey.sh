@@ -1,19 +1,19 @@
 #!/bin/zsh
-# Builds "Mirror iPad Hotkey.app" (the background helper that owns Shift+Command+,) and
-# installs a LaunchAgent so it starts at login. Does not touch "Mirror iPad.app", so its
+# Builds "Mirror Screen Hotkey.app" (the background helper that owns Shift+Command+,) and
+# installs a LaunchAgent so it starts at login. Does not touch "Mirror Screen.app", so its
 # Accessibility permission is kept.
 set -euo pipefail
 
 here="${0:A:h}"
 src="$here/hotkey/main.swift"
-app="$here/Mirror iPad Hotkey.app"
-exe_name="MirrorIPadHotkey"
+app="$here/Mirror Screen Hotkey.app"
+exe_name="MirrorScreenHotkey"
 label="local.screen-mirror.hotkey"
 agent="$HOME/Library/LaunchAgents/$label.plist"
 uid="$(id -u)"
 
 [[ -f "$src" ]] || { echo "Source not found: $src" >&2; exit 1; }
-[[ -d "$here/Mirror iPad.app" ]] || { echo "Mirror iPad.app not found next to this script; build it first with build-app.sh" >&2; exit 1; }
+[[ -d "$here/Mirror Screen.app" ]] || { echo "Mirror Screen.app not found next to this script; build it first with build-app.sh" >&2; exit 1; }
 
 # Stop a running copy before replacing it.
 launchctl bootout "gui/$uid/$label" 2>/dev/null || true
@@ -29,7 +29,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleExecutable</key><string>$exe_name</string>
   <key>CFBundleIdentifier</key><string>$label</string>
-  <key>CFBundleName</key><string>Mirror iPad Hotkey</string>
+  <key>CFBundleName</key><string>Mirror Screen Hotkey</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>LSUIElement</key><true/>

@@ -1,4 +1,5 @@
--- Toggles screen mirroring to the iPad listed in Control Centre's Screen Mirroring panel.
+-- Toggles screen mirroring to the one device listed in Control Centre's Screen Mirroring panel
+-- (an iPad, Apple TV, AirPlay-compatible TV or another Mac).
 -- Clicking the device row connects when idle and disconnects when already mirroring.
 -- Every step is located by its accessibility identifier, so icon positions do not matter.
 -- Any step that cannot be completed raises an alert naming that step and stops.
@@ -21,7 +22,7 @@ end controlCentreOpen
 on clickControlCentreIcon()
 	set found to false
 	tell application "System Events" to tell process "MenuBarAgent"
-		if (count of windows) is 0 then my fail("The menu bar could not be read. Check that Mirror iPad is allowed under System Settings > Privacy & Security > Accessibility.")
+		if (count of windows) is 0 then my fail("The menu bar could not be read. Check that Mirror Screen is allowed under System Settings > Privacy & Security > Accessibility.")
 		tell window 1
 			repeat with g in (every group)
 				try
@@ -106,7 +107,7 @@ on findDeviceRow()
 		if (count of found) > 0 then exit repeat
 		delay 0.05
 	end repeat
-	if (count of found) is 0 then my fail("No screen mirroring device is listed. Check the iPad is awake, nearby, and signed in to the same Apple ID. Last error while reading the list: " & lastError)
+	if (count of found) is 0 then my fail("No screen mirroring device is listed. Check the device is switched on, awake and nearby. An iPad must be signed in to the same Apple Account as this Mac; an Apple TV, AirPlay TV or Mac must be on the same Wi-Fi network. Last error while reading the list: " & lastError)
 	set uniqueIds to {}
 	tell application "System Events"
 		repeat with r in found
@@ -118,7 +119,7 @@ on findDeviceRow()
 		set AppleScript's text item delimiters to linefeed
 		set idList to uniqueIds as text
 		set AppleScript's text item delimiters to ""
-		my fail("More than one screen mirroring device is listed (" & (count of uniqueIds) & "), so the iPad cannot be chosen automatically." & linefeed & idList)
+		my fail("More than one screen mirroring device is listed (" & (count of uniqueIds) & "), so the device to mirror to cannot be chosen automatically. Switch off or move away the devices you do not want, then try again." & linefeed & idList)
 	end if
 	return item 1 of found
 end findDeviceRow
