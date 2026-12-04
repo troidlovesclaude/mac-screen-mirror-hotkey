@@ -20,9 +20,9 @@ Normally that takes three clicks: Control Centre, then Screen Mirroring, then th
 - **Control Centre showing in your menu bar** (it is by default: the icon with two little switches, top right).
 - Apple's free developer tools, which give your Mac the tools to build the two small apps. Step 1 installs them.
 
-> **Only one device can be in the list.** The shortcut picks the device by being the only one in the Screen Mirroring list. If you have more than one (say an iPad *and* an Apple TV nearby), it stops and tells you, rather than guessing which one you meant. To check, click Control Centre > Screen Mirroring and see what is listed.
+> **Got more than one device?** If only one device shows in the Screen Mirroring list, the shortcut just uses it. If several show (say an iPad *and* an Apple TV), it stops and asks you to choose one, rather than guessing. Choosing takes a minute and is explained in [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one) below.
 
-**Tested so far with an iPad only.** Apple TVs, AirPlay TVs and Macs appear in the same list and are clicked in exactly the same way, so they should work too, but they have not been tried yet. If you try one, opening an issue to say whether it worked would help others.
+**Tested so far with one iPad only.** Apple TVs, AirPlay TVs and Macs appear in the same list and are clicked in exactly the same way, so they should work too, but they have not been tried yet. Choosing between several real devices has not been tried yet either. If you try one, opening an issue to say whether it worked would help others.
 
 **Tip for Apple TVs and AirPlay TVs:** the first time you mirror to one, it may show a code on the TV for you to type in on your Mac. The shortcut cannot type that code for you, so connect by hand once first (Control Centre > Screen Mirroring > your TV). After that, the shortcut can do it.
 
@@ -30,7 +30,7 @@ Normally that takes three clicks: Control Centre, then Screen Mirroring, then th
 
 There are two small apps:
 
-- **Mirror Screen** does the work. When it opens, it clicks Control Centre, then Screen Mirroring, then your device, then closes Control Centre. If you are already mirroring, the same click disconnects it. It finds each button by its name rather than its position on screen, so it still works if your menu bar icons move.
+- **Mirror Screen** does the work. When it opens, it clicks Control Centre, then Screen Mirroring, then your device (the only one listed, or the one you chose), then closes Control Centre. If you are already mirroring, the same click disconnects it. It finds each button by its name rather than its position on screen, so it still works if your menu bar icons move.
 - **Mirror Screen Hotkey** sits quietly in the background, starts when you log in, and listens for Shift + Command + ,. When you press it, it opens Mirror Screen. It needs no permissions.
 
 If anything goes wrong, a message pops up saying exactly which step failed. It never fails silently.
@@ -75,6 +75,34 @@ You can also simply press the shortcut once: macOS will ask for permission and t
 
 Make sure no app is in full screen, then press **Shift + Command + ,**. After a couple of seconds your Mac should start mirroring to your device. Press it again to stop.
 
+## Optional: choosing a device (if you have more than one)
+
+If more than one device shows in Screen Mirroring, you tell the shortcut which one to use by putting that device's ID in a small file called `device-id.txt`.
+
+**Why an ID and not the device's name?** macOS does not let apps read the names in that list, only an ID for each device. An iPad's ID looks like `Sidecar:1A2B3C4D-...`.
+
+1. **Connect to the device you want by hand** (Control Centre > Screen Mirroring > your device). This marks it so you can spot it in the list in step 3.
+2. **Press Shift + Command + ,** as normal. Because several devices are listed and you have not chosen one yet, it stops with a message and does not connect or disconnect anything. It also saves the list of devices to a file called `devices-found.txt`.
+3. **Open that file:**
+   ```
+   open -e ~/mac-screen-mirror-hotkey/devices-found.txt
+   ```
+   Each line is one device. The one you connected to in step 1 is marked **(connected now)**, and iPads are marked **(an iPad)**.
+4. **Save your choice.** Copy that device's ID, then paste it between the quotes in this command and run it:
+   ```
+   echo 'PASTE-THE-ID-HERE' > ~/mac-screen-mirror-hotkey/device-id.txt
+   ```
+   You can use just part of the ID, as long as no other device's ID contains it. For example, `Sidecar` is enough to pick your iPad if it is the only iPad listed.
+5. **Disconnect by hand**, then press the shortcut to try it.
+
+To go back to using the only device listed, delete the setting:
+
+```
+rm ~/mac-screen-mirror-hotkey/device-id.txt
+```
+
+If your chosen device is not in the list when you press the shortcut (for example, it is switched off), the shortcut stops and says so, and saves an up-to-date `devices-found.txt`. It never falls back to a different device.
+
 ## If something goes wrong
 
 | What you see | What to do |
@@ -82,7 +110,10 @@ Make sure no app is in full screen, then press **Shift + Command + ,**. After a 
 | Nothing happens at all | Check you are not in full screen. Then check the helper is running: `launchctl list \| grep screen-mirror` should print a line. If it doesn't, run `./build-hotkey.sh` again. |
 | "The menu bar could not be read" | Mirror Screen does not have Accessibility access, or only has limited access. Redo Step 3 and choose full access. |
 | "No screen mirroring device is listed" | Wake the device and keep it close. An iPad must be on the same Apple Account with Wi-Fi and Bluetooth on; a TV or Mac must be on the same Wi-Fi network. |
-| "More than one screen mirroring device is listed" | More than one device is showing in the Screen Mirroring list. The shortcut only works when there is exactly one. Switch off or move away the ones you don't want. |
+| "More than one device is listed in Screen Mirroring" | Choose which one to use: see [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one). |
+| "No device in the Screen Mirroring list matches ..." | The device in `device-id.txt` is not showing right now. Switch it on and bring it nearby, or check `devices-found.txt` and change your setting. |
+| "More than one device matches ..." | The part of the ID in `device-id.txt` fits several devices. Use more of the ID. |
+| "device-id.txt is empty", "has more than one line" or "is saved as rich text" | Make the file again with the `echo` command in [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one), or delete it. |
 | "The Control Centre icon was not found" | Go to System Settings > Control Centre and set Control Centre to show in the menu bar. |
 | "Shift+Command+, could not be registered" | Another app already uses that shortcut. Quit or change that app's shortcut, then run `./build-hotkey.sh` again. |
 | A TV asks for a code | Connect by hand once (see the tip above), then use the shortcut. |
@@ -113,6 +144,8 @@ Then remove Mirror Screen from System Settings > Privacy & Security > Accessibil
 | `build-app.sh` | Turns the script into the Mirror Screen app |
 | `hotkey/main.swift` | The background helper that listens for the shortcut |
 | `build-hotkey.sh` | Builds the helper and sets it to start when you log in |
+| `device-id.txt` | Optional. You create it to choose a device (not included in the download) |
+| `devices-found.txt` | Created by the shortcut when it needs you to choose a device |
 
 ## Licence
 
