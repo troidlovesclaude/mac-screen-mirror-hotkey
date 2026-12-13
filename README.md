@@ -20,7 +20,7 @@ Normally that takes three clicks: Control Centre, then Screen Mirroring, then th
 - **Control Centre showing in your menu bar** (it is by default: the icon with two little switches, top right).
 - Apple's free developer tools, which give your Mac the tools to build the two small apps. Step 1 installs them.
 
-> **Got more than one device?** If only one device shows in the Screen Mirroring list, the shortcut just uses it. If several show (say an iPad *and* an Apple TV), it asks you to choose one rather than guessing. Choosing takes three quick steps ending in one button click, explained in [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one) below.
+> **Got more than one device?** If only one device shows in the Screen Mirroring list, the shortcut just uses it. If several show (say an iPad *and* an Apple TV), it asks you to choose one rather than guessing. Choosing takes three quick steps ending in one button click, explained in [Choosing or changing your device](#choosing-or-changing-your-device) below.
 
 **Tested so far with one iPad only.** Apple TVs, AirPlay TVs and Macs appear in the same list and are clicked in exactly the same way, so they should work too, but they have not been tried yet. Choosing between several real devices has not been tried yet either. If you try one, opening an issue to say whether it worked would help others.
 
@@ -75,7 +75,7 @@ You can also simply press the shortcut once: macOS will ask for permission and t
 
 Make sure no app is in full screen, then press **Shift + Command + ,**. After a couple of seconds your Mac should start mirroring to your device. Press it again to stop.
 
-## Optional: choosing a device (if you have more than one)
+## Choosing or changing your device
 
 If more than one device shows in Screen Mirroring, you choose once which one the shortcut should use. It takes three steps:
 
@@ -113,9 +113,9 @@ Part of an ID is enough, as long as no other device's ID contains it. For exampl
 | Nothing happens at all | Check you are not in full screen. Then check the helper is running: `launchctl list \| grep screen-mirror` should print a line. If it doesn't, run `./build-hotkey.sh` again. |
 | "The menu bar could not be read" | Mirror Screen does not have Accessibility access, or only has limited access. Redo Step 3 and choose full access. |
 | "No screen mirroring device is listed" | Wake the device and keep it close. An iPad must be on the same Apple Account with Wi-Fi and Bluetooth on; a TV or Mac must be on the same Wi-Fi network. |
-| "More than one device is listed in Screen Mirroring" | Connect to the one you want by hand, press the shortcut again and click **Always Use Connected Device**. See [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one). |
+| "More than one device is listed in Screen Mirroring" | Connect to the one you want by hand, press the shortcut again and click **Always Use Connected Device**. See [Choosing or changing your device](#choosing-or-changing-your-device). |
 | "More than one device is connected now" | Disconnect all but the one you want, then press the shortcut again. |
-| "The device chosen in device-id.txt ... is not in the Screen Mirroring list" | Your chosen device is not showing right now. Switch it on and bring it nearby. To choose a different one, delete the setting (see [Choosing a device](#optional-choosing-a-device-if-you-have-more-than-one)). |
+| "The device chosen in device-id.txt ... is not in the Screen Mirroring list" | Your chosen device is not showing right now. Switch it on and bring it nearby. To choose a different one, delete the setting (see [Choosing or changing your device](#choosing-or-changing-your-device)). |
 | "More than one device matches ..." | The ID you typed into `device-id.txt` by hand fits several devices. Use more of the ID, or delete the file and use the button instead. |
 | "device-id.txt is empty", "has more than one line" or "is saved as rich text" | Delete the file and choose again with the button. |
 | "The Control Centre icon was not found" | Go to System Settings > Control Centre and set Control Centre to show in the menu bar. |
