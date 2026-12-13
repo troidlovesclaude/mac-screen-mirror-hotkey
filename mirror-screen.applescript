@@ -18,7 +18,9 @@ on fail(msg)
 	-- The app runs without a Dock icon, so bring it forward or the alert can open behind other windows.
 	activate
 	display alert "Screen mirroring shortcut failed" message msg as critical giving up after 60
-	error msg
+	-- macOS shows its own box for any uncaught error except number -128 (user cancelled). Using that
+	-- number stops the run without repeating the alert; osascript still prints the message.
+	error msg number -128
 end fail
 
 -- The folder holding this script or app; the setting and the saved device list live there.
